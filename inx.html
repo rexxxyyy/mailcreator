@@ -1,0 +1,108 @@
+<!DOCTYPE html>
+<html>
+<head>
+  <title>Temp Email Inbox</title>
+  <style>
+    body {
+      font-family: Arial;
+      background: #0f172a;
+      color: white;
+      padding: 20px;
+    }
+    .box {
+      background: #1e293b;
+      padding: 15px;
+      border-radius: 10px;
+      margin-bottom: 10px;
+    }
+    button {
+      padding: 10px;
+      border: none;
+      border-radius: 6px;
+      background: #3b82f6;
+      color: white;
+      cursor: pointer;
+    }
+  </style>
+</head>
+<body>
+
+<h2>Temp Email Generator</h2>
+
+<div class="box">
+  <strong>Email:</strong>
+  <div id="email">Loading...</div>
+</div>
+
+<button onclick="loadMessages()">Check Inbox</button>
+
+<h3>Inbox</h3>
+<div id="inbox"></div>
+
+<script>
+let token = "";
+let address = "";
+
+async function createEmail() {
+  // Get domain
+  let res = await fetch("https://api.mail.tm/domains");
+  let data = await res.json();
+  let domain = data["hydra:member"][0].domain;
+
+  // Create random email
+  let username = Math.random().toString(36).substring(2, 10);
+  address = username + "@" + domain;
+
+  // Create account
+  await fetch("https://api.mail.tm/accounts", {
+    method: "POST",
+    headers: { "Content-Type": "application/json" },
+    body: JSON.stringify({
+      address: address,
+      password: "password123"
+    })
+  });
+
+  // Login
+  let login = await fetch("https://api.mail.tm/token", {
+    method: "POST",
+    headers: { "Content-Type": "application/json" },
+    body: JSON.stringify({
+      address: address,
+      password: "password123"
+    })
+  });
+
+  let loginData = await login.json();
+  token = loginData.token;
+
+  document.getElementById("email").innerText = address;
+}
+
+async function loadMessages() {
+  let res = await fetch("https://api.mail.tm/messages", {
+    headers: {
+      "Authorization": "Bearer " + token
+    }
+  });
+
+  let data = await res.json();
+  let inbox = document.getElementById("inbox");
+  inbox.innerHTML = "";
+
+  data["hydra:member"].forEach(msg => {
+    let div = document.createElement("div");
+    div.className = "box";
+    div.innerHTML = `
+      <strong>From:</strong> ${msg.from.address}<br>
+      <strong>Subject:</strong> ${msg.subject}
+    `;
+    inbox.appendChild(div);
+  });
+}
+
+createEmail();
+</script>
+
+</body>
+</html>
